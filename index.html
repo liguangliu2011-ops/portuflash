@@ -1,0 +1,437 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>PortuFlash 100</title>
+    
+    <!-- PWA 核心标签：让手机浏览器把它当成真正的 App -->
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="theme-color" content="#4f46e5">
+    <meta name="mobile-web-app-capable" content="yes">
+    <link rel="apple-touch-icon" href="https://upload.wikimedia.org/wikipedia/commons/thumb/5/5c/Flag_of_Pernambuco.svg/1024px-Flag_of_Pernambuco.svg.png">
+    <!-- 嵌入式 Manifest，帮助安卓手机识别并提示添加到桌面 -->
+    <link rel="manifest" href='data:application/manifest+json,{"name":"PortuFlash 100","short_name":"PortuFlash","display":"standalone","background_color":"#f8fafc","theme_color":"#4f46e5"}'>
+
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800;900&family=Noto+Sans+SC:wght@500;700;900&display=swap" rel="stylesheet">
+    <style>
+        body { 
+            font-family: 'Inter', 'Noto Sans SC', sans-serif;
+            background-color: #f8fafc;
+            /* 防止下拉刷新干扰 */
+            overscroll-behavior-y: none;
+        }
+        .perspective-1000 { perspective: 1000px; }
+        .transform-style-3d { transform-style: preserve-3d; }
+        .backface-hidden { backface-visibility: hidden; }
+        .rotate-x-180 { transform: rotateX(180deg); }
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+        
+        .word-card {
+            transition: transform 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+            transform-style: preserve-3d;
+        }
+        .word-card.is-flipped {
+            transform: rotateX(180deg);
+        }
+    </style>
+</head>
+<body class="text-slate-900 min-h-screen pb-safe">
+
+    <!-- 顶部导航 -->
+    <header class="sticky top-0 z-40 bg-white border-b border-slate-200 px-6 py-4 flex items-center justify-between shadow-sm">
+        <div class="flex items-center gap-3">
+            <div class="bg-indigo-600 p-2 rounded-xl text-white shadow-md">
+                <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m5 8 6 6"/><path d="m4 14 6-6 2-3"/><path d="M2 5h12"/><path d="M7 2h1"/><path d="m22 22-5-10-5 10"/><path d="M14 18h6"/></svg>
+            </div>
+            <div>
+                <h1 class="text-xl font-black tracking-tight text-slate-800">PortuFlash 100</h1>
+                <p class="text-[10px] text-indigo-500 font-bold uppercase tracking-widest leading-none">Recife & UPE App</p>
+            </div>
+        </div>
+        <div id="backBtn" class="hidden">
+            <button onclick="showGrid()" class="text-slate-600 hover:text-indigo-600 transition-all flex items-center gap-1.5 font-bold bg-slate-100 px-4 py-2 rounded-xl">
+                <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></svg>
+                <span>Voltar (返回)</span>
+            </button>
+        </div>
+    </header>
+
+    <main class="max-w-4xl mx-auto p-4 md:p-6">
+        <!-- 首页视图 -->
+        <div id="gridView" class="space-y-6 animate-in fade-in duration-500">
+            <div class="bg-indigo-600 p-8 rounded-[2rem] text-white shadow-xl flex flex-col md:flex-row items-center justify-between gap-6 relative overflow-hidden">
+                <div class="relative z-10">
+                    <h2 class="text-2xl font-black mb-2">100 个纯独立词汇组</h2>
+                    <p class="text-indigo-100 text-sm font-medium">600+ 高频新词 | 永久保存您的生词记录</p>
+                </div>
+                <div class="flex gap-2 z-10 w-full md:w-auto">
+                    <button onclick="shuffleCategories()" class="flex-1 flex items-center justify-center gap-2 bg-white/20 backdrop-blur-md text-white px-5 py-3 rounded-2xl font-bold hover:bg-white/30 transition-all">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M2 18 18 2"/><path d="m17 2 1 1-1 1"/><path d="m2 2 16 16"/><path d="m17 18 1-1-1-1"/></svg>
+                        <span>乱序随机</span>
+                    </button>
+                    <button onclick="startReview()" class="flex-1 flex items-center justify-center gap-2 bg-amber-400 text-slate-900 px-5 py-3 rounded-2xl font-bold hover:bg-amber-500 transition-all shadow-lg relative">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
+                        <span>生词本</span>
+                        <span id="markedCount" class="absolute -top-2 -right-2 bg-red-600 text-white text-[10px] w-6 h-6 flex items-center justify-center rounded-full border-2 border-white font-black">0</span>
+                    </button>
+                </div>
+                <div class="absolute -right-8 -top-8 w-32 h-32 bg-white/10 rounded-full blur-2xl"></div>
+            </div>
+
+            <div class="relative">
+                <div class="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+                </div>
+                <input type="text" id="searchInput" oninput="filterCategories()" placeholder="搜索主题、葡语单词或中文..." class="w-full pl-12 pr-6 py-4 bg-white border border-slate-200 rounded-2xl focus:outline-none focus:ring-2 focus:ring-indigo-500 shadow-sm transition-all font-bold text-slate-700">
+            </div>
+
+            <div id="categoryContainer" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 pb-24">
+                <!-- 动态类别卡片 -->
+            </div>
+        </div>
+
+        <!-- 学习视图 -->
+        <div id="studyView" class="hidden flex flex-col items-center gap-6 py-4">
+            <div class="w-full flex items-center justify-between px-2">
+                <button onclick="navigateCategory(-1)" id="prevBtn" class="p-4 bg-white rounded-2xl border border-slate-200 shadow-sm text-indigo-600 hover:bg-indigo-50 active:scale-90 transition-all">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
+                </button>
+                <div class="text-center">
+                    <h2 id="studyTitle" class="text-2xl font-black text-slate-800 leading-tight">Categoria</h2>
+                    <span id="pageCounter" class="text-[10px] font-black text-indigo-500 bg-indigo-50 px-3 py-1 rounded-full mt-2 inline-block uppercase tracking-widest tracking-tighter">1 / 100</span>
+                </div>
+                <button onclick="navigateCategory(1)" id="nextBtn" class="p-4 bg-white rounded-2xl border border-slate-200 shadow-sm text-indigo-600 hover:bg-indigo-50 active:scale-90 transition-all">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>
+                </button>
+            </div>
+
+            <div id="wordListContainer" class="w-full max-w-xl flex flex-col gap-3 pb-32">
+                <!-- 单词行列表 -->
+            </div>
+
+            <div class="fixed bottom-8 flex gap-3 z-50">
+                <button onclick="resetTranslations()" class="px-8 py-4 bg-white text-slate-700 border border-slate-200 rounded-2xl font-black hover:bg-slate-50 transition-all text-xs uppercase tracking-widest shadow-xl">
+                    全部重置
+                </button>
+                <button onclick="showGrid()" class="px-12 py-4 bg-indigo-600 text-white rounded-2xl font-black hover:bg-indigo-700 transition-all text-xs uppercase tracking-widest shadow-xl shadow-indigo-200">
+                    完成本组
+                </button>
+            </div>
+        </div>
+    </main>
+
+    <script>
+        // --- 全量独立词库数据 (600+ 词汇) ---
+        const rawDataStrings = [
+            "1. Saudações Básicas|Bom dia:Good morning:早上好|Boa tarde:Good afternoon:下午好|Boa noite:Good night:晚上好|Tudo bem?:How are you?:你好吗？|Prazer:Nice to meet you:很高兴认识你|Desculpe:Sorry:对不起|Obrigado:Thank you:谢谢|Com licença:Excuse me:打扰一下",
+            "2. Administração da UPE|Reitoria:Rectorate:校长办公室|Matrícula:Enrollment:入学注册|Edital:Notice:官方公告|Bolsa:Scholarship:奖学金|Certificado:Certificate:证书|Secretaria:Registry:秘书处|Protocolo:Registry office:收发室|Grade horária:Schedule:课表",
+            "3. Instituto Confúcio|Mandarim:Mandarin:普通话|Cultura Chinesa:Chinese Culture:中国文化|Prova HSK:HSK Exam:HSK考试|Intercâmbio:Exchange:交流项目|Caligrafia:Calligraphy:书法|Palestra:Lecture:讲座|Diretor:Director:院长",
+            "4. Comidas de Recife|Tapioca:Tapioca pancake:木薯薄饼|Bolo de Rolo:Roll cake:卷心蛋糕|Macaxeira:Cassava:木薯|Cartola:Banana dessert:香蕉奶酪甜点|Cuscuz:Corn meal:蒸玉米粉|Carne de sol:Sun-dried meat:日晒肉|Açaí:Acai:巴西莓",
+            "5. Gírias Nordestinas|Oxente:Wow/Gosh:哎呀(惊讶)|Visse:Right?:明白吗？|Massa:Awesome:给力/赞|Arretado:Great:很牛|Tabacudo:Foolish:笨蛋|Mainha:Mommy:妈妈(亲昵)|Painho:Daddy:爸爸(亲昵)",
+            "6. Segurança na Praia|Tubarão:Shark:鲨鱼|Maré alta:High tide:涨潮|Correnteza:Current:海流|Guarda-vidas:Lifeguard:救生员|Placa:Warning sign:警示牌|Perigo:Danger:危险|Areia:Sand:沙子",
+            "7. Pontos Turísticos|Marco Zero:Ground Zero:零点广场|Boa Viagem:Boa Viagem:博阿维亚任海滩|Olinda:Olinda City:奥林达古城|Recife Antigo:Old Town:老城区|Ponte:Bridge:桥梁|Museu:Museum:博物馆",
+            "8. Membros da Família|Pai:Father:父亲|Mãe:Mother:母亲|Filho:Son:儿子|Irmã:Sister:姐妹|Avô:Grandfather:祖父|Tio:Uncle:叔伯|Primo:Cousin:堂表亲",
+            "9. Partes da Cabeça|Cabeça:Head:头|Cabelo:Hair:头发|Olho:Eye:眼睛|Orelha:Ear:耳朵|Boca:Mouth:嘴巴|Nariz:Nose:鼻子",
+            "10. Partes do Corpo|Mão:Hand:手|Braço:Arm:手臂|Perna:Leg:腿|Pé:Foot:脚|Costas:Back:背部|Coração:Heart:心脏",
+            "11. Verbos de Ação I|Falar:To speak:说话|Comer:To eat:吃饭|Beber:To drink:喝水|Dormir:To sleep:睡觉|Andar:To walk:走|Trabalhar:To work:工作",
+            "12. Verbos de Sentido|Ver:To see:看|Ouvir:To hear:听|Sentir:To feel:感觉|Pensar:To think:思考|Acreditar:To believe:相信|Lembrar:To remember:记得",
+            "13. Cores Básicas|Branco:White:白色|Preto:Black:黑色|Vermelho:Red:红色|Azul:Blue:蓝色|Verde:Green:绿色|Amarelo:Yellow:黄色",
+            "14. Emoções e Sentimentos|Feliz:Happy:开心|Triste:Sad:难过|Cansado:Tired:疲累|Bravo:Angry:生气|Preocupado:Worried:担心|Calmo:Calm:冷静",
+            "15. Tempo e Calendário|Hoje:Today:今天|Ontem:Yesterday:昨天|Amanhã:Tomorrow:明天|Semana:Week:星期|Mês:Month:月份|Ano:Year:年份",
+            "16. Compras no Supermercado|Preço:Price:价格|Promoção:Promotion:打折|Carrinho:Cart:购物车|Caixa:Checkout:收银台|Troco:Change:零钱|Sacola:Bag:购物袋",
+            "17. Trânsito e Transporte|Ônibus:Bus:公交车|Metrô:Subway:地铁|Parada:Bus stop:车站|Passagem:Ticket:车票|Motorista:Driver:司机|Engarrafamento:Traffic jam:堵车",
+            "18. Cozinha e Eletrodomésticos|Geladeira:Fridge:冰箱|Fogão:Stove:炉灶|Micro-ondas:Microwave:微波炉|Forno:Oven:烤箱|Liquidificador:Blender:榨汁机|Pia:Sink:水槽",
+            "19. Móveis do Quarto|Cama:Bed:床|Travesseiro:Pillow:枕头|Lençol:Sheet:床单|Armário:Closet:衣柜|Mesa:Table:桌子|Cadeira:Chair:椅子",
+            "20. Itens de Banheiro|Sabonete:Soap:肥皂|Shampoo:Shampoo:洗发露|Toalha:Towel:毛巾|Escova:Brush:刷子|Espelho:Mirror:镜子|Privada:Toilet:马桶",
+            "21. Mamíferos Terrestres|Cachorro:Dog:狗|Gato:Cat:猫|Leão:Lion:狮子|Elefante:Elephant:大象|Cavalo:Horse:马|Vaca:Cow:奶牛",
+            "22. Animais Marinhos|Peixe:Fish:鱼|Baleia:Whale:鲸鱼|Golfinho:Dolphin:海豚|Tartaruga:Turtle:乌龟|Polvo:Octopus:章鱼|Caranguejo:Crab:螃蟹",
+            "23. Insetos e Artrópodes|Abelha:Bee:蜜蜂|Formiga:Ant:蚂蚁|Borboleta:Butterfly:蝴蝶|Mosquito:Mosquito:蚊子|Aranha:Spider:蜘蛛|Barata:Cockroach:蟑螂",
+            "24. Clima e Natureza|Sol:Sun:太阳|Chuva:Rain:雨|Vento:Wind:风|Nuvem:Cloud:云|Calor:Heat:炎热|Frio:Cold:寒冷",
+            "25. Frutas Tropicais|Banana:Banana:香蕉|Maçã:Apple:苹果|Laranja:Orange:橙子|Uva:Grape:葡萄|Abacaxi:Pineapple:菠萝|Morango:Strawberry:草莓",
+            "26. Verduras e Legumes|Batata:Potato:土豆|Tomate:Tomato:番茄|Cebola:Onion:洋葱|Alface:Lettuce:生菜|Cenoura:Carrot:胡萝卜|Alho:Garlic:大蒜",
+            "27. Roupas e Vestuário|Camisa:Shirt:衬衫|Calça:Pants:裤子|Sapato:Shoe:鞋子|Vestido:Dress:连衣裙|Boné:Cap:帽子|Jaqueta:Jacket:夹克",
+            "28. Profissões Comuns|Médico:Doctor:医生|Advogado:Lawyer:律师|Engenheiro:Engineer:工程师|Policial:Police:警察|Cozinheiro:Chef:厨师|Vendedor:Seller:销售员",
+            "29. Hospital e Saúde|Hospital:Hospital:医院|Remédio:Medicine:药品|Febre:Fever:发烧|Dor:Pain:疼痛|Ambulância:Ambulance:救护车|Receita:Prescription:处方",
+            "30. Banco e Finanças|Dinheiro:Money:钱|Conta:Account:账户|Cartão:Card:银行卡|Senha:Password:密码|Saque:Withdrawal:取款|Saldo:Balance:余额",
+            "31. Instrumentos Musicais|Violão:Guitar:吉他|Piano:Piano:钢琴|Flauta:Flute:长笛|Bateria:Drums:架子鼓|Violino:Violin:小提琴|Saxofone:Saxophone:萨克斯",
+            "32. Esportes e Lazer|Futebol:Soccer:足球|Natação:Swimming:游泳|Vôlei:Volleyball:排球|Basquete:Basketball:篮球|Corrida:Running:跑步|Academia:Gym:健身房",
+            "33. Materiais e Texturas|Madeira:Wood:木材|Metal:Metal:金属|Plástico:Plastic:塑料|Vidro:Glass:玻璃|Pedra:Stone:石头|Papel:Paper:纸张",
+            "34. Matérias Escolares|Matemática:Math:数学|História:History:历史|Geografia:Geography:地理|Física:Physics:物理|Química:Chemistry:化学|Artes:Arts:艺术",
+            "35. Materiais de Escritório|Computador:Computer:电脑|Impressora:Printer:打印机|Caneta:Pen:钢笔|Pasta:Folder:文件夹|Grampeador:Stapler:订书机|Caderno:Notebook:笔记本",
+            "36. Flores e Plantas|Rosa:Rose:玫瑰|Girassol:Sunflower:向日葵|Orquídea:Orchid:兰花|Margarida:Daisy:雏菊|Tulipa:Tulip:郁金香|Flor:Flower:花朵",
+            "37. Árvores e Floresta|Árvore:Tree:树木|Folha:Leaf:树叶|Raiz:Root:树根|Galho:Branch:树枝|Floresta:Forest:森林|Tronco:Trunk:树干",
+            "38. Direito e Justiça|Lei:Law:法律|Juiz:Judge:法官|Justiça:Justice:正义|Direito:Right:权利|Crime:Crime:犯罪|Tribunal:Court:法庭",
+            "39. Espaço e Universo|Espaço:Space:太空|Planeta:Planet:行星|Estrela:Star:恒星|Lua:Moon:月亮|Foguete:Rocket:火箭|Galáxia:Galaxy:星系",
+            "40. Formas Geométricas|Círculo:Circle:圆形|Quadrado:Square:正方形|Triângulo:Triangle:三角形|Linha:Line:线条|Ponto:Point:点|Retângulo:Rectangle:长方形",
+            "41. Sabores e Paladar|Doce:Sweet:甜|Salgado:Salty:咸|Azedo:Sour:酸|Amargo:Bitter:苦|Apimentado:Spicy:辣|Saboroso:Tasty:美味的",
+            "42. Traços de Personalidade|Inteligente:Smart:聪明的|Preguiçoso:Lazy:懒惰的|Engraçado:Funny:幽默的|Sério:Serious:严肃的|Gentil:Kind:友善的|Valente:Brave:勇敢的",
+            "43. Produtos de Limpeza|Vassoura:Broom:扫帚|Balde:Bucket:水桶|Sabão:Soap:肥皂|Lixo:Trash:垃圾|Rodo:Squeegee:拖把|Esponja:Sponge:海绵",
+            "44. Direções e Posições|Norte:North:北|Sul:South:南|Leste:East:东|Oeste:West:西|Direita:Right:右|Esquerda:Left:左",
+            "45. Advérbios de Frequência|Sempre:Always:总是|Nunca:Never:从不|Talvez:Maybe:也许|Frequentemente:Often:经常|Raramente:Rarely:很少|Diariamente:Daily:每天",
+            "46. Aves e Pássaros|Águia:Eagle:老鹰|Pássaro:Bird:小鸟|Papagaio:Parrot:鹦鹉|Pombo:Pigeon:鸽子|Beija-flor:Hummingbird:蜂鸟|Coruja:Owl:猫头鹰",
+            "47. Estruturas de Construção|Teto:Ceiling:天花板|Chão:Floor:地板|Parede:Wall:墙壁|Telhado:Roof:屋顶|Escada:Stairs:楼梯|Elevador:Elevator:电梯",
+            "48. Bebidas Comuns|Água:Water:水|Café:Coffee:咖啡|Suco:Juice:果汁|Cerveja:Beer:啤酒|Vinho:Wine:葡萄酒|Chá:Tea:茶",
+            "49. Louças e Talheres|Panela:Pot:煮锅|Prato:Plate:盘子|Garfo:Fork:叉子|Faca:Knife:餐刀|Colher:Spoon:勺子|Taça:Goblet:高脚杯",
+            "50. Animais da Fazenda|Porco:Pig:猪|Ovelha:Sheep:绵羊|Pato:Duck:鸭子|Bode:Goat:山羊|Burro:Donkey:驴|Peru:Turkey:火鸡",
+            "51. Ferramentas Manuais|Martelo:Hammer:锤子|Prego:Nail:钉子|Chave de fenda:Screwdriver:螺丝刀|Alicate:Pliers:钳子|Serra:Saw:锯子|Parafuso:Screw:螺丝",
+            "52. Hobbies e Passatempos|Leitura:Reading:阅读|Pintura:Painting:绘画|Fotografia:Photography:摄影|Jardinagem:Gardening:园艺|Pesca:Fishing:钓鱼|Costura:Sewing:缝纫",
+            "53. TI e Informática|Internet:Internet:互联网|Software:Software:软件|Teclado:Keyboard:键盘|Mouse:Mouse:鼠标|Arquivo:File:数字文件|Aplicativo:App:应用程序",
+            "54. Móveis da Sala|Sofá:Sofa:沙发|Televisão:TV:电视机|Tapete:Rug:地毯|Poltrona:Armchair:扶手椅|Estante:Bookshelf:书架|Cortina:Curtain:窗帘",
+            "55. Meses e Estações|Janeiro:January:一月|Dezembro:December:十二月|Primavera:Spring:春季|Verão:Summer:夏季|Outono:Autumn:秋季|Inverno:Winter:冬季",
+            "56. Órgãos Internos|Cérebro:Brain:大脑|Pulmão:Lung:肺|Estômago:Stomach:胃|Fígado:Liver:肝脏|Rim:Kidney:肾脏|Intestino:Intestine:肠道",
+            "57. Doces e Sobremesas|Chocolate:Chocolate:巧克力|Sorvete:Ice cream:冰淇淋|Biscoito:Cookie:饼干|Bala:Candy:糖果|Pudim:Pudding:布丁|Gelatina:Gelatin:果冻",
+            "58. Acessórios de Praia|Guarda-sol:Parasol:遮阳伞|Cadeira de praia:Beach chair:沙滩椅|Protetor solar:Sunscreen:防晒霜|Maiô:Swimsuit:泳衣|Biquíni:Bikini:比基尼|Sunga:Swim trunks:男泳裤",
+            "59. Infraestrutura Urbana|Semáforo:Traffic light:红绿灯|Calçada:Sidewalk:人行道|Poste:Lamp post:电线杆|Viaduto:Overpass:高架桥|Túnel:Tunnel:隧道|Rotatória:Roundabout:环岛",
+            "60. Artes e Cultura|Pintura:Painting:画作|Escultura:Sculpture:雕塑|Teatro:Theater:剧院|Poesia:Poetry:诗歌|Dança:Dance:舞蹈|Cinema:Cinema:电影院",
+            "61. Verbos de Cognição|Entender:To understand:理解|Aprender:To learn:学习|Explicar:To explain:解释|Conhecer:To know:认识|Saber:To know (fact):知道|Descobrir:To discover:发现",
+            "62. Aparência Física|Bonito:Beautiful:漂亮的|Feio:Ugly:丑陋的|Alto:Tall:高的|Baixo:Short:矮的|Magro:Thin:瘦的|Gordo:Fat:胖的",
+            "63. Padrões de Estampa|Listrado:Striped:条纹的|Xadrez:Plaid:格子的|Estampado:Printed:印花的|Liso:Plain:纯色的|Bolinhas:Polka dot:波点的|Manchado:Spotted:有斑点的",
+            "64. Acessórios de Moda|Cinto:Belt:皮带|Gravata:Tie:领带|Cachecol:Scarf:围巾|Colar:Necklace:项链|Brinco:Earring:耳环|Pulseira:Bracelet:手链",
+            "65. Sintomas e Doenças|Tosse:Cough:咳嗽|Espirro:Sneeze:打喷嚏|Alergia:Allergy:过敏|Enjoo:Nausea:恶心|Tontura:Dizziness:头晕|Fratura:Fracture:骨折",
+            "66. Correios e Encomendas|Correio:Post office:邮局|Carta:Letter:信件|Pacote:Package:包裹|Selo:Stamp:邮票|Carteiro:Postman:邮递员|CEP:Zip code:邮编",
+            "67. Lojas e Comércio|Loja:Store:商店|Vitrine:Showcase:橱窗|Desconto:Discount:折扣|Cliente:Customer:顾客|Provador:Fitting room:试衣间|Recibo:Receipt:收据",
+            "68. Religião e Crenças|Igreja:Church:教堂|Deus:God:上帝|Oração:Prayer:祈祷|Anjo:Angel:天使|Cruz:Cross:十字架|Religião:Religion:宗教",
+            "69. Matemática Básica|Mais:Plus:加|Menos:Minus:减|Igual:Equal:等于|Dobro:Double:双倍|Metade:Half:一半|Porcentagem:Percentage:百分比",
+            "70. Verbos de Criação|Criar:To create:创造|Construir:To build:建造|Desenhar:To draw:画画|Montar:To assemble:组装|Inventar:To invent:发明|Produzir:To produce:生产",
+            "71. Geografia Global|País:Country:国家|Continente:Continent:大洲|Oceano:Ocean:海洋|Fronteira:Border:边境|Capital:Capital:首都|Mapa:Map:地图",
+            "72. Animais de Estimação|Ração:Pet food:宠物饲料|Coleira:Collar:项圈|Focinheira:Muzzle:嘴套|Gaiola:Cage:笼子|Aquário:Aquarium:鱼缸|Veterinário:Vet:兽医",
+            "73. Gêneros Musicais|Rock:Rock:摇滚乐|Pop:Pop:流行乐|Sertanejo:Country music:巴西乡村乐|Forró:Forro:福罗舞曲|Samba:Samba:桑巴舞曲|Bossa Nova:Bossa Nova:波萨诺瓦",
+            "74. Hotel e Hospedagem|Hotel:Hotel:酒店|Quarto:Room:房间|Recepção:Reception:前台|Hóspede:Guest:住客|Chave:Key:钥匙|Bagagem:Luggage:行李",
+            "75. Festas Brasileiras|Carnaval:Carnival:狂欢节|São João:St. John's:圣若昂节|Natal:Christmas:圣诞节|Páscoa:Easter:复活节|Réveillon:New Year's Eve:跨年夜|Festa:Party:派对",
+            "76. Brinquedos e Jogos|Boneca:Doll:洋娃娃|Carrinho:Toy car:玩具车|Quebra-cabeça:Puzzle:拼图|Pipa:Kite:风筝|Dado:Dice:骰子|Tabuleiro:Board game:棋盘",
+            "77. Maquiagem e Beleza|Maquiagem:Makeup:化妆品|Batom:Lipstick:口红|Perfume:Perfume:香水|Esmalte:Nail polish:指甲油|Creme:Cream:护肤霜|Pente:Comb:梳子",
+            "78. Verbos de Transição|Abrir:To open:打开|Fechar:To close:关闭|Começar:To start:开始|Terminar:To finish:结束|Mudar:To change:改变|Parar:To stop:停止",
+            "79. Economia e Negócios|Empresa:Company:公司|Lucro:Profit:利润|Prejuízo:Loss:亏损|Salário:Salary:工资|Imposto:Tax:税收|Mercado:Market:市场",
+            "80. Fenômenos Astronômicos|Cometa:Comet:彗星|Meteoro:Meteor:流星|Órbita:Orbit:轨道|Buraco negro:Black hole:黑洞|Eclipse:Eclipse:日/月食|Satélite:Satellite:卫星",
+            "81. Criaturas das Profundezas|Lula:Squid:鱿鱼|Estrela-do-mar:Starfish:海星|Cavalo-marinho:Seahorse:海马|Raia:Stingray:鳐鱼|Foca:Seal:海豹|Morsa:Walrus:海象",
+            "82. Verbos de Expressão|Sorrir:To smile:微笑|Chorar:To cry:哭泣|Rir:To laugh:大笑|Gritar:To shout:喊叫|Suspirar:To sigh:叹气|Tremer:To shiver:发抖",
+            "83. Adjetivos Físicos|Rápido:Fast:快的|Lento:Slow:慢的|Forte:Strong:强壮的|Fraco:Weak:虚弱的|Leve:Light:轻的|Pesado:Heavy:重的",
+            "84. Preposições de Lugar|Dentro:Inside:在里面|Fora:Outside:在外面|Sobre:On/Over:在上面|Sob:Under:在下面|Entre:Between:在之间|Atrás:Behind:在后面",
+            "85. Conjunções Comuns|E:And:和|Mas:But:但是|Ou:Or:或者|Porque:Because:因为|Se:If:如果|Como:Like/As:如同",
+            "86. Sinais de Trânsito|Pare:Stop:停车|Ceda a vez:Yield:让行|Proibido:Forbidden:禁止|Estacionamento:Parking:停车场|Velocidade:Speed:速度|Pedágio:Toll:收费站",
+            "87. Animais Selvagens|Urso:Bear:熊|Lobo:Wolf:狼|Raposa:Fox:狐狸|Veado:Deer:鹿|Macaco:Monkey:猴子|Gorila:Gorilla:大猩猩",
+            "88. Inverno e Frio|Neve:Snow:雪|Gelo:Ice:冰|Geada:Frost:霜|Casaco:Coat:大衣|Luva:Glove:手套|Lareira:Fireplace:壁炉",
+            "89. Verão e Calor|Suor:Sweat:汗水|Sombra:Shadow:阴凉处|Ventilador:Fan:风扇|Ar-condicionado:Air conditioner:空调|Refresco:Refreshment:冷饮|Seca:Drought:干旱",
+            "90. Programação e Redes|Código:Code:代码|Tela:Screen:屏幕|Servidor:Server:服务器|Dados:Data:数据|Rede:Network:网络|Vírus:Virus:病毒",
+            "91. Unidades de Medida|Metro:Meter:米|Quilo:Kilo:公斤|Litro:Liter:升|Milha:Mile:英里|Grama:Gram:克|Polegada:Inch:英寸",
+            "92. Ferramentas de Jardim|Pá:Shovel:铲子|Enxada:Hoe:锄头|Regador:Watering can:水壶|Mangueira:Hose:水管|Adubo:Fertilizer:肥料|Semente:Seed:种子",
+            "93. Verbos de Comunicação|Perguntar:To ask:询问|Responder:To answer:回答|Contar:To tell:讲述|Dizer:To say:说出|Chamar:To call:呼叫|Avisar:To warn:通知",
+            "94. Peças de Automóvel|Volante:Steering wheel:方向盘|Freio:Brake:刹车|Pneu:Tire:轮胎|Motor:Engine:发动机|Banco:Seat:车座|Cinto de segurança:Seatbelt:安全带",
+            "95. Desastres Naturais|Enchente:Flood:洪水|Desabamento:Landslide:塌方|Furacão:Hurricane:飓风|Raio:Lightning strike:雷击|Trovão:Thunder:雷声|Poluição:Pollution:污染",
+            "96. Meio Ambiente|Lixo:Trash:垃圾|Reciclagem:Recycling:回收|Plástico:Plastic:塑料废品|Meio ambiente:Environment:自然环境|Proteger:To protect:保护|Planeta:Planet:地球行星",
+            "97. Mídia e Notícias|Jornal:Newspaper:报纸|Revista:Magazine:杂志|Notícia:News:新闻|Manchete:Headline:头条|Repórter:Reporter:记者|Rádio:Radio:收音机",
+            "98. Adjetivos Sociais|Calmo:Calm:平静的|Nervoso:Nervous:紧张的|Tímido:Shy:害羞的|Corajoso:Brave:勇敢的|Curioso:Curious:好奇的|Entediado:Bored:无聊的",
+            "99. Utilidades Domésticas|Pilha:Battery:电池|Lâmpada:Light bulb:灯泡|Fósforo:Match:火柴|Vela:Candle:蜡烛|Isqueiro:Lighter:打火机|Barbante:String:细绳",
+            "100. Advérbios de Espaço|Aqui:Here:这里|Ali:There:那里(较近)|Lá:Over there:那里(较远)|Perto:Near:附近|Longe:Far:远处|Juntos:Together:一起"
+        ];
+
+        // 解析并生成最终的词库对象
+        const rawCategories = rawDataStrings.map((str) => {
+            const parts = str.split('|');
+            const title = parts[0];
+            const words = parts.slice(1).map(w => {
+                const [pt, en, cn] = w.split(':');
+                return { pt, en, cn, info: "PT" };
+            });
+            // 从字符串中提取正确的 ID，确保 1-100 对应
+            const idMatch = title.match(/^(\d+)\./);
+            const id = idMatch ? parseInt(idMatch[1]) : 0;
+            return { id, title: title.replace(/^\d+\.\s*/, ''), words };
+        });
+
+        // --- 应用状态与逻辑 ---
+        let displayCategories = [...rawCategories];
+        let currentIdx = 0;
+        
+        // 【数据持久化核心】：尝试从手机 LocalStorage 加载已收藏的生词
+        let savedWords = localStorage.getItem('portuflash_marked');
+        let markedWords = new Set(savedWords ? JSON.parse(savedWords) : []);
+        let isReviewMode = false;
+
+        function init() {
+            renderGrid();
+            updateMarkedCounter();
+        }
+
+        function renderGrid() {
+            const container = document.getElementById('categoryContainer');
+            container.innerHTML = '';
+            displayCategories.forEach((cat, index) => {
+                const btn = document.createElement('div');
+                btn.className = "bg-white p-5 rounded-3xl border border-slate-200 shadow-sm hover:shadow-xl hover:-translate-y-1 transition-all cursor-pointer group";
+                btn.onclick = () => startStudy(index);
+                btn.innerHTML = `
+                    <div class="flex justify-between items-start mb-3">
+                        <span class="bg-indigo-50 text-indigo-600 text-[10px] font-black px-2.5 py-1 rounded-lg">#${cat.id}</span>
+                        <div class="text-slate-300 group-hover:text-indigo-500 transition-colors">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+                        </div>
+                    </div>
+                    <h3 class="text-base font-black text-slate-800 leading-tight">${cat.title}</h3>
+                    <p class="text-[11px] text-slate-400 font-bold mt-1 uppercase tracking-wider">${cat.words.length} Palavras</p>
+                `;
+                container.appendChild(btn);
+            });
+        }
+
+        function shuffleCategories() {
+            for (let i = displayCategories.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [displayCategories[i], displayCategories[j]] = [displayCategories[j], displayCategories[i]];
+            }
+            renderGrid();
+        }
+
+        function filterCategories() {
+            const query = document.getElementById('searchInput').value.toLowerCase();
+            displayCategories = rawCategories.filter(cat => 
+                cat.title.toLowerCase().includes(query) || 
+                cat.words.some(w => w.pt.toLowerCase().includes(query) || w.cn.toLowerCase().includes(query))
+            );
+            renderGrid();
+        }
+
+        function toggleMark(e, pt, en, cn, info) {
+            e.stopPropagation();
+            const key = `${pt}|${en}|${cn}|${info}`;
+            if (markedWords.has(key)) {
+                markedWords.delete(key);
+            } else {
+                markedWords.add(key);
+            }
+            
+            // 【数据持久化核心】：立刻将最新的状态保存到手机浏览器中
+            localStorage.setItem('portuflash_marked', JSON.stringify([...markedWords]));
+            
+            updateMarkedCounter();
+            const icon = e.currentTarget.querySelector('svg');
+            const isActive = markedWords.has(key);
+            icon.setAttribute('fill', isActive ? '#fbbf24' : 'none');
+            icon.setAttribute('stroke', isActive ? '#fbbf24' : 'currentColor');
+        }
+
+        function updateMarkedCounter() {
+            document.getElementById('markedCount').innerText = markedWords.size;
+        }
+
+        function startReview() {
+            if (markedWords.size === 0) return;
+            isReviewMode = true;
+            document.getElementById('studyTitle').innerText = "生词本 (Revisão)";
+            document.getElementById('pageCounter').innerText = "专属复习模式";
+            document.getElementById('prevBtn').style.visibility = 'hidden';
+            document.getElementById('nextBtn').style.visibility = 'hidden';
+            
+            const list = document.getElementById('wordListContainer');
+            list.innerHTML = '';
+            
+            markedWords.forEach(key => {
+                const [pt, en, cn, info] = key.split('|');
+                renderWordRow(list, { pt, en, cn, info });
+            });
+            
+            document.getElementById('gridView').classList.add('hidden');
+            document.getElementById('studyView').classList.remove('hidden');
+            document.getElementById('backBtn').classList.remove('hidden');
+            window.scrollTo(0, 0);
+        }
+
+        function startStudy(index) {
+            isReviewMode = false;
+            currentIdx = index;
+            document.getElementById('prevBtn').style.visibility = 'visible';
+            document.getElementById('nextBtn').style.visibility = 'visible';
+            loadStudyContent();
+            
+            document.getElementById('gridView').classList.add('hidden');
+            document.getElementById('studyView').classList.remove('hidden');
+            document.getElementById('backBtn').classList.remove('hidden');
+        }
+
+        function loadStudyContent() {
+            const cat = displayCategories[currentIdx];
+            if (!cat) return;
+            
+            document.getElementById('studyTitle').innerText = cat.title;
+            document.getElementById('pageCounter').innerText = `${currentIdx + 1} / ${displayCategories.length}`;
+            
+            const list = document.getElementById('wordListContainer');
+            list.innerHTML = '';
+            
+            cat.words.forEach(w => renderWordRow(list, w));
+            window.scrollTo(0, 0);
+        }
+
+        function renderWordRow(container, w) {
+            const key = `${w.pt}|${w.en}|${w.cn}|${w.info}`;
+            const isMarked = markedWords.has(key);
+            
+            const row = document.createElement('div');
+            row.className = "flex items-center gap-2.5 w-full animate-in fade-in slide-in-from-bottom-2 duration-300";
+            
+            const sBtn = document.createElement('button');
+            sBtn.className = "p-3 text-slate-300 hover:text-amber-500 active:scale-125 transition-all";
+            sBtn.onclick = (e) => toggleMark(e, w.pt, w.en, w.cn, w.info);
+            sBtn.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="${isMarked ? '#fbbf24' : 'none'}" stroke="${isMarked ? '#fbbf24' : 'currentColor'}" stroke-width="2.5"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg>`;
+
+            const cardWrap = document.createElement('div');
+            cardWrap.className = "perspective-1000 min-h-[5.5rem] flex-1 cursor-pointer";
+            
+            const card = document.createElement('div');
+            card.className = "word-card relative w-full h-full transform-style-3d shadow-md rounded-2xl";
+            card.onclick = () => card.classList.toggle('is-flipped');
+
+            card.innerHTML = `
+                <div class="absolute inset-0 backface-hidden bg-white border border-slate-200 rounded-2xl flex items-center justify-between px-6">
+                    <span class="text-xl font-black text-slate-800">${w.pt}</span>
+                    <span class="text-[9px] font-black text-indigo-500 bg-indigo-50 px-2.5 py-1 rounded uppercase tracking-tighter">${w.info}</span>
+                </div>
+                <div class="absolute inset-0 backface-hidden bg-white border-2 border-indigo-500 rounded-2xl flex flex-col justify-center px-6 rotate-x-180">
+                    <div class="flex items-center gap-3 py-1.5 border-b border-slate-100">
+                        <span class="text-[9px] font-black text-slate-300 uppercase tracking-widest w-6">EN</span>
+                        <span class="text-lg font-black text-slate-800">${w.en}</span>
+                    </div>
+                    <div class="flex items-center gap-3 py-1.5">
+                        <span class="text-[9px] font-black text-slate-300 uppercase tracking-widest w-6">CN</span>
+                        <span class="text-lg font-black text-indigo-600">${w.cn}</span>
+                    </div>
+                </div>
+            `;
+            
+            cardWrap.appendChild(card);
+            row.appendChild(sBtn);
+            row.appendChild(cardWrap);
+            container.appendChild(row);
+        }
+
+        function resetTranslations() {
+            document.querySelectorAll('.word-card').forEach(c => c.classList.remove('is-flipped'));
+        }
+
+        function navigateCategory(step) {
+            if (isReviewMode) return;
+            currentIdx += step;
+            if (currentIdx >= displayCategories.length) currentIdx = 0;
+            if (currentIdx < 0) currentIdx = displayCategories.length - 1;
+            loadStudyContent();
+        }
+
+        function showGrid() {
+            document.getElementById('gridView').classList.remove('hidden');
+            document.getElementById('studyView').classList.add('hidden');
+            document.getElementById('backBtn').classList.add('hidden');
+            
+            // 如果是从生词本返回，重新渲染首页以保证分类顺序
+            if(isReviewMode) {
+                renderGrid();
+            }
+        }
+
+        window.onload = init;
+    </script>
+</body>
+</html>
